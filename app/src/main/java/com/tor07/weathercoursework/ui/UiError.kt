@@ -1,0 +1,3 @@
+package com.tor07.weathercoursework.ui
+
+enum class UiError { CONFIGURATION, INVALID_KEY, RATE_LIMIT, NETWORK, CITY_NOT_FOUND, EMPTY_RESPONSE, SERVER, UNKNOWN }
