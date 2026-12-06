@@ -1,0 +1,52 @@
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+captures/
+
+# Gradle / Kotlin
+.gradle/
+.gradle-home/
+.gradle-user/
+.kotlin/
+.ksp/
+**/build/
+**/kspCaches/
+
+# Android SDK
+.android/
+local.properties
+.externalNativeBuild/
+.cxx/
+
+# Generated applications
+*.apk
+*.aab
+*.ap_
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local API configuration
+local.properties
+.env
+.env.*
+!.env.example
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
