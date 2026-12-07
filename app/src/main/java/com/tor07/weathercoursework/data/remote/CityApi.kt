@@ -9,7 +9,6 @@ interface CityApi {
     @GET("v1/city")
     suspend fun searchCities(
         @Header("X-Api-Key") apiKey: String,
-        @Query("name") name: String,
-        @Query("limit") limit: Int = 10
+        @Query("name") name: String
     ): Response<List<CityDto>>
 }

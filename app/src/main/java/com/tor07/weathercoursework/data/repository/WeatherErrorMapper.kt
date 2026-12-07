@@ -17,7 +17,6 @@ object WeatherErrorMapper {
 
     fun fromHttpCode(code: Int, cause: Throwable? = null): WeatherRepositoryException = when (code) {
         401, 403 -> InvalidApiKeyException(cause)
-        404 -> UnknownCityException()
         429 -> ApiLimitException(cause)
         else -> WeatherServerException(cause)
     }

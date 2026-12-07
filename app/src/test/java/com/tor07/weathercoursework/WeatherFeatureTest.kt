@@ -3,6 +3,7 @@ package com.tor07.weathercoursework
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.tor07.weathercoursework.data.local.CityPreferences
 import com.tor07.weathercoursework.data.remote.CurrentDto
+import com.tor07.weathercoursework.data.remote.CityApi
 import com.tor07.weathercoursework.data.remote.DailyDto
 import com.tor07.weathercoursework.data.remote.ForecastDto
 import com.tor07.weathercoursework.data.remote.HourlyDto
@@ -10,7 +11,7 @@ import com.tor07.weathercoursework.data.remote.WeatherMapper
 import com.tor07.weathercoursework.data.repository.ApiLimitException
 import com.tor07.weathercoursework.data.repository.InvalidApiKeyException
 import com.tor07.weathercoursework.data.repository.NetworkUnavailableException
-import com.tor07.weathercoursework.data.repository.UnknownCityException
+import com.tor07.weathercoursework.data.repository.WeatherServerException
 import com.tor07.weathercoursework.data.repository.WeatherErrorMapper
 import com.tor07.weathercoursework.domain.model.City
 import com.tor07.weathercoursework.domain.model.Weather
@@ -33,6 +34,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -87,7 +92,26 @@ class WeatherFeatureTest {
         assertTrue(WeatherErrorMapper.from(IOException("offline")) is NetworkUnavailableException)
         assertTrue(WeatherErrorMapper.fromHttpCode(401) is InvalidApiKeyException)
         assertTrue(WeatherErrorMapper.fromHttpCode(429) is ApiLimitException)
-        assertTrue(WeatherErrorMapper.fromHttpCode(404) is UnknownCityException)
+        assertTrue(WeatherErrorMapper.fromHttpCode(404) is WeatherServerException)
+    }
+
+    @Test fun cityApiSendsSupportedNameQueryAndDeserializesArray() = runTest {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/json")
+            .setBody("[{\"name\":\"Rome\",\"country\":\"IT\",\"latitude\":41.9,\"longitude\":12.5}]"))
+        server.start()
+        try {
+            val api = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(GsonConverterFactory.create())
+                .build().create(CityApi::class.java)
+            val response = api.searchCities("unit-test-key", "Rome")
+            val request = server.takeRequest()
+            assertEquals("GET", request.method)
+            assertEquals("/v1/city?name=Rome", request.path)
+            assertEquals("unit-test-key", request.getHeader("X-Api-Key"))
+            assertEquals("Rome", response.body()?.first()?.name)
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test fun savedCitySerializationRoundTrips() {
@@ -123,7 +147,7 @@ class WeatherFeatureTest {
         override val lastSelectedCityId = MutableStateFlow<String?>(null)
         override val darkTheme = MutableStateFlow(false)
         var nextWeatherError: Exception? = null
-        override suspend fun searchCity(query: String): List<City> = if (query.equals("unknown", true)) throw UnknownCityException() else listOf(City("Ижевск", "RU", 56.85, 53.2))
+        override suspend fun searchCity(query: String): List<City> = if (query.equals("unknown", true)) emptyList() else listOf(City("Ижевск", "RU", 56.85, 53.2))
         override suspend fun addCity(city: City) { cities.value = cities.value + city }
         override suspend fun removeCity(city: City) { cities.value = cities.value.filterNot { it.id == city.id } }
         override suspend fun selectCity(city: City) { lastSelectedCityId.value = city.id }
